@@ -1,5 +1,6 @@
 import SwiftUI
 import Foundation
+import SwiftData
 
 @main
 struct FinanceFlowApp: App {
@@ -7,5 +8,6 @@ struct FinanceFlowApp: App {
         WindowGroup {
             ContentView()
         }
+        .modelContainer(for: [Minus.self, Plus.self])
     }
 }

@@ -1,27 +1,11 @@
 import SwiftUI
 import Combine
-
-struct PrimaryButtonStyle: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .font(.headline)
-            .foregroundColor(.white)
-            .padding()
-            .frame(maxWidth: .infinity)
-            .background(configuration.isPressed ? Color.blue.opacity(0.8) : Color.blue)
-            .cornerRadius(14)
-            .scaleEffect(configuration.isPressed ? 0.98 : 1.0)
-            .animation(.easeOut(duration: 0.2), value: configuration.isPressed)
-    }
-}
-
+import SwiftData
 
 struct ContentView: View {
-    @State private var expenses: [Minus] = Minus.sampleExpenses
-    @State private var incomes: [Plus] = [
-        Plus(name: "Основная зарплата", category: "Зарплата", price: 120000.0),
-        Plus(name: "Квартальная премия", category: "Премия", price: 25000.0)
-    ]
+    @Environment(\.modelContext) private var modelContext
+    @Query(sort: \Minus.date, order: .reverse) private var expenses: [Minus]
+    @Query(sort: \Plus.date, order: .reverse) private var incomes: [Plus]
     @State private var showAddTransaction: Bool = false
     
     var totalExpenses: Double {
@@ -70,118 +54,133 @@ struct ContentView: View {
                             .cornerRadius(12)
                             
                             //MARK: Расходы
-                            HStack(spacing: 8) {
-                                Image(systemName: "arrow.down.right.circle.fill")
-                                    .foregroundColor(.red)
-                                    .font(.title3)
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text("Расходы")
-                                        .font(.caption2)
-                                        .foregroundColor(.secondary)
-                                    Text(formattedCurrency(totalExpenses))
-                                        .font(.system(.footnote, design: .rounded).bold())
-                                        .foregroundColor(.primary)
-                                }
+                                HStack(spacing: 12) {
+                                    Image(systemName: "arrow.down.right.circle.fill")
+                                        .foregroundColor(.red)
+                                        .font(.title3)
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        Text("Расходы")
+                                        
+                                            .font(.caption2)
+                                            .foregroundColor(.secondary)
+                                        Text(formattedCurrency(totalExpenses))
+                                            .font(.system(.footnote, design: .rounded).bold())
+                                            .foregroundColor(.primary)
+                                    }
+                                    
                             }
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .padding(10)
-                            .background(Color.red.opacity(0.1))
-                            .cornerRadius(12)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .padding(10)
+                                .background(Color.red.opacity(0.1))
+                                .cornerRadius(12)
                         }
-                    }
-                    .padding()
-                    .background(Color(.systemBackground))
-                    .cornerRadius(20)
-                    .shadow(color: Color.black.opacity(0.05), radius: 8, x: 0, y: 4)
-                    .padding(.horizontal)
-                    
-                    // Диаграмма расходов
-                    ExpenseDiagramView(expenses: expenses)
-                    
-                    //MARK: Список последних транзакций расходов
-                    VStack(alignment: .leading, spacing: 12) {
-                        HStack {
-                            Text("История расходов")
-                                .font(.headline)
-                            Spacer()
-                            Text("\(expenses.count) операций")
-                                .font(.caption)
-                                .foregroundColor(.secondary)
-                        }
+                        .padding()
+                        .background(Color(.systemBackground))
+                        .cornerRadius(20)
+                        .shadow(color: Color.black.opacity(0.05), radius: 8, x: 0, y: 4)
                         .padding(.horizontal)
                         
-                        if expenses.isEmpty {
-                            Text("Список операций пуст")
-                                .font(.subheadline)
-                                .foregroundColor(.secondary)
-                                .frame(maxWidth: .infinity, alignment: .center)
-                                .padding(.vertical, 20)
-                        } else {
-                            VStack(spacing: 8) {
-                                ForEach(expenses) { item in
-                                    HStack(spacing: 12) {
-                                        ZStack {
-                                            Circle()
-                                                .fill(ExpenseCategoryHelper.color(for: item.category).opacity(0.15))
-                                                .frame(width: 40, height: 40)
-                                            Image(systemName: ExpenseCategoryHelper.icon(for: item.category))
-                                                .foregroundColor(ExpenseCategoryHelper.color(for: item.category))
-                                        }
-                                        
-                                        VStack(alignment: .leading, spacing: 2) {
-                                            Text(item.name)
-                                                .font(.subheadline)
-                                                .fontWeight(.medium)
-                                            Text(item.category)
-                                                .font(.caption)
-                                                .foregroundColor(.secondary)
-                                        }
-                                        
-                                        Spacer()
-                                        
-                                        Text("-\(formattedCurrency(item.price))")
-                                            .font(.subheadline)
-                                            .fontWeight(.semibold)
-                                            .foregroundColor(.red)
-                                    }
-                                    .padding(.vertical, 8)
-                                    .padding(.horizontal, 12)
-                                    .background(Color(.secondarySystemBackground))
-                                    .cornerRadius(14)
+                        
+                        .navigationTitle("FinanceFlow")
+                        .toolbar {
+                            ToolbarItem(placement: .navigationBarTrailing) {
+                                Button(action: { showAddTransaction = true }) {
+                                    Image(systemName: "plus.circle.fill")
+                                        .font(.title2)
+                                        .foregroundColor(.blue)
                                 }
                             }
-                            .padding(.horizontal)
                         }
-                    }
-                    .padding(.bottom, 24)
-                }
-                .padding(.vertical)
-            }
-            .navigationTitle("FinanceFlow")
-            .toolbar {
-                ToolbarItem(placement: .navigationBarTrailing) {
-                    Button(action: {
-                        showAddTransaction = true
-                    }) {
-                        Image(systemName: "plus.circle.fill")
-                            .font(.title2)
-                            .foregroundColor(.blue)
+                        .sheet(isPresented: $showAddTransaction) {
+                            AddTransaction { newExpense in
+                                modelContext.insert(newExpense)
+                            } onAddIncome: { newIncome in
+                                modelContext.insert(newIncome)
+                            }
+                        }
+                        
                     }
                 }
-            }
-            .sheet(isPresented: $showAddTransaction) {
-                AddTransaction { newExpense in
-                    withAnimation {
-                        expenses.insert(newExpense, at: 0)
+                
+                
+                // Диаграмма расходов
+                ExpenseDiagramView(expenses: expenses)
+                
+                //MARK: Список последних транзакций расходов
+                VStack(alignment: .leading, spacing: 12) {
+                    HStack {
+                        Text("История расходов")
+                            .font(.headline)
+                        Spacer()
+                        Text("\(expenses.count) операций")
+                            .font(.caption)
+                            .foregroundColor(.secondary)
                     }
-                } onAddIncome: { newIncome in
-                    withAnimation {
-                        incomes.insert(newIncome, at: 0)
+                    .padding(.horizontal)
+                    
+                    if expenses.isEmpty {
+                        Text("Список операций пуст")
+                            .font(.subheadline)
+                            .foregroundColor(.secondary)
+                            .frame(maxWidth: .infinity, alignment: .center)
+                            .padding(.vertical, 20)
+                    } else {
+                        VStack(spacing: 8) {
+                            ForEach(expenses) { item in
+                                HStack(spacing: 12) {
+                                    ZStack {
+                                        Circle()
+                                            .fill(ExpenseCategoryHelper.color(for: item.category).opacity(0.15))
+                                            .frame(width: 40, height: 40)
+                                        Image(systemName: ExpenseCategoryHelper.icon(for: item.category))
+                                            .foregroundColor(ExpenseCategoryHelper.color(for: item.category))
+                                    }
+                                    
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        Text(item.name)
+                                            .font(.subheadline)
+                                            .fontWeight(.medium)
+                                        Text(item.category)
+                                            .font(.caption)
+                                            .foregroundColor(.secondary)
+                                    }
+                                    
+                                    Spacer()
+                                    
+                                    Text("-\(formattedCurrency(item.price))")
+                                        .font(.subheadline)
+                                        .fontWeight(.semibold)
+                                        .foregroundColor(.red)
+                                }
+                                .padding(.vertical, 8)
+                                .padding(.horizontal, 12)
+                                .background(Color(.secondarySystemBackground))
+                                .cornerRadius(14)
+                                
+                                //ф-ия уд-я
+                                .contextMenu {
+                                    Button(role: .destructive) {
+                                        deleteExpense(item)
+                                    } label: {
+                                        Label("Удалить", systemImage: "trash")
+                                    }
+                                }
+                            }
+                        }
+                        .padding(.horizontal)
                     }
                 }
+                .padding(.bottom, 24)
             }
+            .padding(.vertical)
         }
     }
+    private func deleteExpense(_ expense: Minus) {
+        withAnimation {
+            modelContext.delete(expense)
+        }
+    }
+}
     
     private func formattedCurrency(_ value: Double) -> String {
         let formatter = NumberFormatter()
@@ -191,15 +190,14 @@ struct ContentView: View {
         formatter.locale = Locale(identifier: "ru_RU")
         return formatter.string(from: NSNumber(value: value)) ?? "\(Int(value)) ₽"
     }
-}
-
+    
 struct AddTransaction: View {
     @Environment(\.dismiss) private var dismiss
     
     var onAddExpense: ((Minus) -> Void)?
     var onAddIncome: ((Plus) -> Void)?
     
-    @State private var transactionType: Int = 0 // 0 - Расход, 1 - Доход
+    @State private var transactionType: Int = 0
     @State private var name: String = ""
     @State private var selectedCategory: String = "Еда"
     @State private var inputSumText: String = ""
@@ -209,7 +207,7 @@ struct AddTransaction: View {
     
     //MARK: Окно ввода
     var body: some View {
-        NavigationView {
+        NavigationStack {
             Form {
                 Section {
                     Picker("Тип операции", selection: $transactionType) {
@@ -247,7 +245,6 @@ struct AddTransaction: View {
                             .multilineTextAlignment(.trailing)
                     }
                 }
-                
                 Section {
                     Button(action: saveTransaction) {
                         Text("Сохранить")
@@ -292,4 +289,5 @@ struct AddTransaction: View {
 
 #Preview {
     ContentView()
+        .modelContainer(for: [Minus.self, Plus.self], inMemory: true)
 }

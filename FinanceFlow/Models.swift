@@ -1,12 +1,14 @@
 import Foundation
 import SwiftUI
+import SwiftData
 
-struct Minus: Identifiable, Hashable {
-    let id: UUID
+@Model
+final class Minus: Identifiable, Hashable {
+    var id: UUID
     var name: String
     var category: String
     var price: Double
-    var description: String
+    var note: String
     var date: Date
     
     init(id: UUID = UUID(), name: String, category: String, price: Double, description: String = "", date: Date = Date()) {
@@ -14,7 +16,7 @@ struct Minus: Identifiable, Hashable {
         self.name = name
         self.category = category
         self.price = price
-        self.description = description
+        self.note = description
         self.date = date
     }
     
@@ -23,12 +25,13 @@ struct Minus: Identifiable, Hashable {
     }
 }
 
-struct Plus: Identifiable, Hashable {
-    let id: UUID
+@Model
+final class Plus: Identifiable, Hashable {
+    var id: UUID
     var name: String
     var category: String
     var price: Double
-    var description: String
+    var note: String
     var date: Date
     
     init(id: UUID = UUID(), name: String, category: String, price: Double, description: String = "", date: Date = Date()) {
@@ -36,7 +39,7 @@ struct Plus: Identifiable, Hashable {
         self.name = name
         self.category = category
         self.price = price
-        self.description = description
+        self.note = description
         self.date = date
     }
     
